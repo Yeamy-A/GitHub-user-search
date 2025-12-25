@@ -1,24 +1,60 @@
-import React from 'react';
-import logo from './logo.svg';
-import './App.css';
+import React, { useState } from "react";
+import "./App.css";
+import Search from "./components/Search";
+import UserCard from "./components/UserCard";
 
+interface GitHubUser {
+  login: string;
+  avatar_url: string;
+  name: string;
+  bio?: string;
+  public_repos: number;
+  followers: number;
+  html_url: string; //link to profile
+}
 function App() {
+  const [user, setUser] = useState<GitHubUser | null>(null);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const fetchUser = async (username: string) => {
+    setLoading(true);
+    setError("");
+    setUser(null);
+
+    try {
+      const response = await fetch(`https://api.github.com/users/${username}`);
+      if (!response.ok) {
+        throw new Error("User not found!");
+      }
+
+      const data = (await response.json()) as GitHubUser;
+      setUser(data);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.tsx</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        marginTop: "50px",
+        fontFamily: "san-serif",
+      }}
+    >
+      <h1>GitHub DevFinder 🔍</h1>
+
+      <Search onSearch={fetchUser} />
+
+      {loading && <p>Loading...</p>}
+      {error && <p style={{ color: "red" }}>{error}</p>}
+      {user && <UserCard user={user} />}
     </div>
   );
 }
